@@ -1,0 +1,1 @@
+Build the entire project as specified in REQUIREMENTS.md and only stop when all success criteria are met
