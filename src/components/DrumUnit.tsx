@@ -1,9 +1,38 @@
 import { useCallback } from 'react';
 import { useSequencerStore } from '../store/sequencer';
 import { useVoicesStore } from '../store/voices';
+import { useTransportStore } from '../store/transport';
+import type { DrumSound } from '../store/sequencer';
 import { setDrumMute, updateVoicesLive } from '../audio/engine';
-import { SequencerGrid } from './SequencerGrid';
 import { Knob } from './Knob';
+
+function DrumLane({ drum, color }: { drum: DrumSound; color: string }) {
+  const lane = useSequencerStore((s) => s.drumLanes[drum]);
+  const toggle = useSequencerStore((s) => s.toggleDrum);
+  const cur = useTransportStore((s) => s.currentStep);
+
+  const label = drum === 'kick' ? 'KICK' : drum === 'snare' ? 'SNR' : drum === 'hat' ? 'HAT' : 'CLP';
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+      <span style={{
+        fontFamily: 'var(--font)', fontSize: 'clamp(7px,0.9vh,10px)', fontWeight: 600,
+        color: color, minWidth: '26px', textAlign: 'right',
+        letterSpacing: '0.05em', textTransform: 'uppercase',
+      }}>{label}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(16,1fr)', gap: 'clamp(1px,0.15vw,2px)', flex: 1 }}>
+        {lane.map((on, i) => (
+          <button key={i}
+            className={`step ${on ? 'on drums' : ''} ${i === cur ? 'cur' : ''}`}
+            style={{ minHeight: 'clamp(16px,3vh,28px)', aspectRatio: '1', borderRadius: '1px' }}
+            onClick={() => toggle(drum, i)}
+            aria-label={`${drum} step ${i + 1} ${on ? 'on' : 'off'}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function DrumUnit() {
   const muted = useSequencerStore((s) => s.mutes.drums);
@@ -26,7 +55,10 @@ export function DrumUnit() {
         <button className={`mute-btn ${muted ? 'muted' : ''}`} onClick={mute}>M</button>
       </div>
       <div className="unit-body">
-        <SequencerGrid unit="drums" />
+        <DrumLane drum="kick" color="#ff5577" />
+        <DrumLane drum="snare" color="#ff8899" />
+        <DrumLane drum="hat" color="#ff99aa" />
+        <DrumLane drum="clap" color="#ffaabb" />
         <span className="voice-label">VOICE</span>
         <div className="controls-row">
           {k('kickLevel','KICK')}{k('snareLevel','SNR')}{k('hatLevel','HAT')}{k('clapLevel','CLAP')}

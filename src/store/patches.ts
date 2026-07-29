@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { UnitName } from './sequencer';
+import type { UnitName, DrumSound } from './sequencer';
 import type { DrumsParams, BassParams, PadsParams, LeadParams } from './voices';
 import { useTransportStore } from './transport';
 import { useSequencerStore } from './sequencer';
@@ -10,6 +10,7 @@ export interface Patch {
   name: string;
   tempo: number;
   patterns: Record<UnitName, boolean[]>;
+  drumLanes: Record<DrumSound, boolean[]>;
   mutes: Record<UnitName, boolean>;
   drums: DrumsParams;
   bass: BassParams;
@@ -34,6 +35,7 @@ export const usePatchesStore = create<PatchesState>((set, get) => ({
 
     useTransportStore.getState().setTempo(patch.tempo);
     useSequencerStore.getState().setAllPatterns(patch.patterns);
+    useSequencerStore.getState().setDrumLanes(patch.drumLanes);
     useSequencerStore.getState().setAllMutes(patch.mutes);
     useVoicesStore.getState().setAllVoices({
       drums: patch.drums,

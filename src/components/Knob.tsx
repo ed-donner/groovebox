@@ -5,7 +5,7 @@ interface KnobProps {
   label: string; size?: number; color?: string;
 }
 
-export function Knob({ value, onChange, label, size = 44, color = '#00ddcc' }: KnobProps) {
+export function Knob({ value, onChange, label, size = 72, color = '#00ddcc' }: KnobProps) {
   const drag = useRef(false);
   const sY = useRef(0);
   const sV = useRef(0);

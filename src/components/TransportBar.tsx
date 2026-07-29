@@ -26,7 +26,7 @@ export function TransportBar() {
         value={(tempo - 40) / 160}
         onChange={(v) => { const t = Math.round(40 + v * 160); setTempo(t); updateTempo(t); }}
         label="BPM"
-        size={44}
+        size={72}
         color="#00ddcc"
       />
       <button className={`play-btn ${isPlaying ? 'playing' : ''}`} onClick={toggle}>
