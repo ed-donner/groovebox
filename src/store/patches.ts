@@ -4,6 +4,7 @@ import type { DrumsParams, BassParams, PadsParams, LeadParams } from './voices';
 import { useTransportStore } from './transport';
 import { useSequencerStore } from './sequencer';
 import { useVoicesStore } from './voices';
+import { setPatternIndex } from '../audio/engine';
 import { patches } from '../patches/defaultPatches';
 
 export interface Patch {
@@ -37,6 +38,7 @@ export const usePatchesStore = create<PatchesState>((set, get) => ({
     useSequencerStore.getState().setAllPatterns(patch.patterns);
     useSequencerStore.getState().setDrumLanes(patch.drumLanes);
     useSequencerStore.getState().setAllMutes(patch.mutes);
+    setPatternIndex(index);
     useVoicesStore.getState().setAllVoices({
       drums: patch.drums,
       bass: patch.bass,

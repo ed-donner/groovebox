@@ -16,6 +16,7 @@ export interface BassParams {
   decay: number;
   glide: number;
   volume: number;
+  oscType: string;
 }
 
 export interface PadsParams {
@@ -34,6 +35,7 @@ export interface LeadParams {
   distortion: number;
   volume: number;
   decay: number;
+  oscType: string;
 }
 
 export interface VoicesState {
@@ -53,9 +55,9 @@ export interface VoicesState {
 }
 
 const defaultDrums: DrumsParams = { kickLevel: 0.8, snareLevel: 0.7, hatLevel: 0.5, clapLevel: 0.6, kickDecay: 0.3, snareDecay: 0.15, hatDecay: 0.05 };
-const defaultBass: BassParams = { cutoff: 800, resonance: 4, decay: 0.3, glide: 0.05, volume: 0.7 };
+const defaultBass: BassParams = { cutoff: 800, resonance: 4, decay: 0.3, glide: 0.05, volume: 0.7, oscType: 'sawtooth' };
 const defaultPads: PadsParams = { cutoff: 2000, resonance: 2, attack: 0.1, release: 0.8, detune: 8, volume: 0.5 };
-const defaultLead: LeadParams = { cutoff: 3000, resonance: 3, portamento: 0.08, distortion: 0.3, volume: 0.6, decay: 0.3 };
+const defaultLead: LeadParams = { cutoff: 3000, resonance: 3, portamento: 0.08, distortion: 0.3, volume: 0.6, decay: 0.3, oscType: 'square' };
 
 export const useVoicesStore = create<VoicesState>((set) => ({
   drums: { ...defaultDrums },

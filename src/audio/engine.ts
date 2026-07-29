@@ -11,12 +11,10 @@ let kickSynth: Tone.MembraneSynth;
 let kickNoise: Tone.NoiseSynth;
 let snareNoise: Tone.NoiseSynth;
 let snareFilter: Tone.Filter;
-let snareEnv: Tone.AmplitudeEnvelope;
 let hatSynth: Tone.MetalSynth;
 let hatFilter: Tone.Filter;
 let clapNoise: Tone.NoiseSynth;
 let clapFilter: Tone.Filter;
-let clapEnv: Tone.AmplitudeEnvelope;
 let drumCh: Tone.Channel;
 
 let bassSynth: Tone.MonoSynth;
@@ -30,7 +28,6 @@ let padsCh: Tone.Channel;
 
 let leadSynth: Tone.MonoSynth;
 let leadDist: Tone.Distortion;
-let leadToneFilter: Tone.Filter;
 let leadCh: Tone.Channel;
 
 let masterLimiter: Tone.Limiter;
@@ -39,20 +36,30 @@ let repeatId: number | null = null;
 let stepIndex = -1;
 
 const BASS_NOTES = [
-  ['C2','Eb2','G2','Bb2','C3','Bb2','G2','Eb2','F2','Ab2','C3','Eb3','C3','Ab2','F2','Eb2'],
-  ['C2','C2','Eb2','Eb2','G2','G2','Bb2','Bb2','F2','F2','Ab2','Ab2','C3','C3','Eb3','Eb3'],
-  ['C2','F2','G2','C3','Bb2','G2','F2','Eb2','C2','Eb2','F2','G2','Bb2','C3','F3','Eb3'],
+  /* Neon Nights — bouncy C minor riff */
+  ['C2','C2',null,'Eb2',null,'G2',null,'Bb2',null,'C3',null,'Bb2','G2',null,'F2','Eb2'],
+  /* Dust & Dirt — slow walking F minor */
+  ['F2',null,null,null,'Ab2',null,'C3',null,null,'Eb3',null,null,'C3','Ab2','F2','Eb2'],
+  /* Circuit — driving eighth-note C# minor */
+  ['C#2','C#2','E2','E2','G#2','G#2','B2','B2','C#3','C#3','B2','B2','G#2','G#2','E2','E2'],
 ];
 
-const PAD_CHORDS: string[][] = [
-  ['C3','E3','G3','B3'], ['F3','A3','C4','E4'], ['G3','B3','D4','F4'], ['A3','C4','E4','G4'],
-  ['D3','F3','A3','C4'], ['E3','G3','B3','D4'], ['F3','A3','C4','E4'], ['G3','B3','D4','F4'],
+const PAD_CHORDS: (string[] | null)[][] = [
+  /* Neon Nights — lush C minor 7th */
+  [['C3','Eb3','G3','Bb3'], null, null, null, ['F3','Ab3','C4','Eb4'], null, null, null, ['G3','Bb3','D4','F4'], null, null, null, ['Ab3','C4','Eb4','G4'], null, null, null],
+  /* Dust & Dirt — sparse dark triads */
+  [['F3','Ab3','C4'], null, null, null, null, null, null, null, ['Eb3','G3','Bb3'], null, null, null, null, null, null, null],
+  /* Circuit — stabs on beats 1 and 3 */
+  [['C#3','E3','G#3'], null, null, null, null, null, null, null, ['E3','G#3','B3'], null, null, null, null, null, null, null],
 ];
 
 const LEAD_NOTES = [
-  ['C4','E4','G4','C5','G4','E4','C4','G4','D4','F4','A4','D5','A4','F4','D4','A4'],
-  ['C4','Eb4','G4','Bb4','C5','Bb4','G4','Eb4','F4','Ab4','C5','Eb5','C5','Ab4','F4','Eb4'],
-  ['C4','D4','Eb4','G4','Bb4','C5','D5','Eb5','F5','Eb5','D5','C5','Bb4','G4','Eb4','D4'],
+  /* Neon Nights — C minor  (i-iv-VII-VI: Cm7-Fm7-Bb7-Abmaj7) */
+  ['G3',null,'Eb4',null,'C4',null,'Bb3','G3',null,'F4','Ab4',null,'G4','Eb4','C4',null],
+  /* Dust & Dirt — F minor (i-iv: Fm-Bbm) */
+  [null,null,'C4',null,'F4','Ab4',null,'C5',null,'Ab4','F4',null,'Eb4','C4',null,null],
+  /* Circuit — C# minor (i-VI: C#m-A) */
+  ['C#4',null,'E4',null,'G#4',null,'B4',null,'A4',null,'C#5',null,'B4','G#4','E4',null],
 ];
 
 let bassPat = 0, padsPat = 0, leadPat = 0;
@@ -91,15 +98,12 @@ export function initAudio(): Promise<void> {
     snareFilter = new Tone.Filter({
       type: 'bandpass',
       frequency: 2000,
-      Q: 0.6,
+      Q: 0.8,
     }).connect(drumCh);
-    snareEnv = new Tone.AmplitudeEnvelope({
-      attack: 0.001, decay: 0.12, sustain: 0,
-    }).connect(snareFilter);
     snareNoise = new Tone.NoiseSynth({
-      noise: { type: 'pink' },
-      envelope: { attack: 0.001, decay: 0.06, sustain: 0 },
-    }).connect(snareEnv);
+      noise: { type: 'white' },
+      envelope: { attack: 0.002, decay: 0.14, sustain: 0 },
+    }).connect(snareFilter);
 
     hatFilter = new Tone.Filter({
       type: 'bandpass',
@@ -116,16 +120,13 @@ export function initAudio(): Promise<void> {
 
     clapFilter = new Tone.Filter({
       type: 'highpass',
-      frequency: 2000,
-      Q: 0.5,
+      frequency: 2500,
+      Q: 0.7,
     }).connect(drumCh);
-    clapEnv = new Tone.AmplitudeEnvelope({
-      attack: 0.001, decay: 0.08, sustain: 0,
-    }).connect(clapFilter);
     clapNoise = new Tone.NoiseSynth({
       noise: { type: 'white' },
-      envelope: { attack: 0.001, decay: 0.03, sustain: 0 },
-    }).connect(clapEnv);
+      envelope: { attack: 0.001, decay: 0.08, sustain: 0 },
+    }).connect(clapFilter);
 
     bassSynth = new Tone.MonoSynth({
       oscillator: { type: 'sawtooth' },
@@ -133,7 +134,7 @@ export function initAudio(): Promise<void> {
       envelope: { attack: 0.002, decay: 0.3, sustain: 0.45 },
       filterEnvelope: { attack: 0.01, decay: 0.2, sustain: 0.2, baseFrequency: 600, octaves: 5, exponent: 2 },
     });
-    bassToneFilter = new Tone.Filter({ type: 'lowpass', frequency: 800, rolloff: -12 });
+    bassToneFilter = new Tone.Filter({ type: 'lowpass', frequency: 2000, rolloff: -12 });
     bassSynth.connect(bassToneFilter);
     bassToneFilter.connect(bassCh);
 
@@ -143,7 +144,7 @@ export function initAudio(): Promise<void> {
       oscillator: { type: 'fatsawtooth', count: 3, spread: 25 },
       envelope: { attack: 0.08, decay: 0.5, sustain: 0.7, release: 1.2 },
     });
-    padsToneFilter = new Tone.Filter({ type: 'lowpass', frequency: 2500, rolloff: -12 });
+    padsToneFilter = new Tone.Filter({ type: 'lowpass', frequency: 5000, rolloff: -12 });
     padsSynth.connect(padsToneFilter);
     padsChorus = new Tone.Chorus(4, 2.5, 0.5).connect(padsCh);
     padsToneFilter.connect(padsChorus);
@@ -155,10 +156,8 @@ export function initAudio(): Promise<void> {
       filterEnvelope: { attack: 0.01, decay: 0.2, sustain: 0.15, baseFrequency: 4000, octaves: 4, exponent: 2 },
     });
     leadDist = new Tone.Distortion(0.3);
-    leadToneFilter = new Tone.Filter({ type: 'lowpass', frequency: 2000, rolloff: -12 });
     leadSynth.connect(leadDist);
-    leadDist.connect(leadToneFilter);
-    leadToneFilter.connect(leadCh);
+    leadDist.connect(leadCh);
 
     syncParamsToVoices();
     initialized = true;
@@ -169,7 +168,7 @@ export function initAudio(): Promise<void> {
         bass: bassSynth, pads: padsSynth, lead: leadSynth,
       },
       channels: { drum: drumCh, bass: bassCh, pads: padsCh, lead: leadCh },
-      filters: { bassTone: bassToneFilter, padsTone: padsToneFilter, leadTone: leadToneFilter },
+      filters: { bassTone: bassToneFilter, padsTone: padsToneFilter },
       limiter: masterLimiter,
       getStats: getDrumStats,
     };
@@ -183,32 +182,33 @@ function syncParamsToVoices() {
   kickSynth.envelope.decay = d.kickDecay * 0.3 + 0.06;
   kickSynth.pitchDecay = d.kickDecay * 0.04 + 0.008;
   snareNoise.volume.value = -3 + d.snareLevel * 10;
-  snareEnv.decay = d.snareDecay * 0.15 + 0.04;
   hatSynth.volume.value = -6 + d.hatLevel * 10;
   hatSynth.envelope.decay = d.hatDecay * 0.04 + 0.003;
   clapNoise.volume.value = -6 + d.clapLevel * 10;
-  clapEnv.decay = d.hatDecay * 0.08 + 0.04;
 
   const b = v.bass;
-  bassSynth.volume.value = -3 + b.volume * 13;
+  bassSynth.volume.value = -1 + b.volume * 13;
   bassSynth.envelope.decay = b.decay * 0.45 + 0.07;
   bassSynth.portamento = b.glide * 0.15;
   bassSynth.filterEnvelope.baseFrequency = b.cutoff;
-  bassSynth.filterEnvelope.octaves = b.resonance * 0.6;
+  bassSynth.filterEnvelope.octaves = 2 + b.resonance * 0.4;
+  bassSynth.oscillator.type = b.oscType as OscillatorType;
 
   const p = v.pads;
-  padsSynth.volume.value = -8 + p.volume * 16;
+  padsSynth.volume.value = -6 + p.volume * 16;
   padsSynth.set({
     envelope: { attack: p.attack * 0.4 + 0.01, release: p.release * 1.5 + 0.1 },
     detune: p.detune * 4,
   });
 
   const l = v.lead;
-  leadSynth.volume.value = -6 + l.volume * 16;
+  leadSynth.volume.value = -4 + l.volume * 16;
   leadSynth.envelope.decay = l.decay * 0.5 + 0.06;
   leadSynth.portamento = l.portamento * 0.2;
   leadSynth.filterEnvelope.baseFrequency = l.cutoff;
-  leadSynth.filterEnvelope.octaves = l.resonance * 0.6;
+  leadSynth.filterEnvelope.octaves = 2 + l.resonance * 0.5;
+  leadSynth.filter.Q.value = 1 + l.resonance * 3;
+  leadSynth.oscillator.type = l.oscType as OscillatorType;
 }
 
 function triggerDrums(step: number, time: number, params: DrumsParams) {
@@ -221,8 +221,7 @@ function triggerDrums(step: number, time: number, params: DrumsParams) {
   }
 
   if (lanes.snare[step]) {
-    const vel = step % 4 === 0 ? 0.55 : 0.85;
-    snareNoise.triggerAttackRelease(params.snareDecay * 0.14 + 0.04, time, params.snareLevel * vel);
+    snareNoise.triggerAttackRelease(params.snareDecay * 0.14 + 0.04, time, params.snareLevel * 0.9);
     recentlyPlayedSnare = Date.now();
   }
 
@@ -240,22 +239,27 @@ function triggerDrums(step: number, time: number, params: DrumsParams) {
 function triggerBass(step: number, time: number, params: BassParams) {
   const pat = useSequencerStore.getState().patterns.bass;
   if (!pat[step]) return;
+  const note = BASS_NOTES[bassPat][step];
+  if (!note) return;
   const vel = step % 4 === 0 ? 1.0 : step % 4 === 2 ? 0.75 : 0.55;
-  bassSynth.triggerAttackRelease(BASS_NOTES[bassPat][step], '8n', time, params.volume * 0.9 * vel);
+  bassSynth.triggerAttackRelease(note, '8n', time, params.volume * 0.9 * vel);
 }
 
 function triggerPads(step: number, time: number, params: PadsParams) {
   const pat = useSequencerStore.getState().patterns.pads;
   if (!pat[step]) return;
-  const ci = (padsPat + Math.floor(step / 4)) % PAD_CHORDS.length;
-  padsSynth.triggerAttackRelease(PAD_CHORDS[ci], '2n', time, params.volume * 0.8);
+  const chord = PAD_CHORDS[padsPat][step];
+  if (!chord) return;
+  padsSynth.triggerAttackRelease(chord, '2n', time, params.volume * 0.8);
 }
 
 function triggerLead(step: number, time: number, params: LeadParams) {
   const pat = useSequencerStore.getState().patterns.lead;
   if (!pat[step]) return;
+  const note = LEAD_NOTES[leadPat][step];
+  if (!note) return;
   const vel = step % 4 === 0 ? 1.0 : step % 4 === 2 ? 0.7 : 0.5;
-  leadSynth.triggerAttackRelease(LEAD_NOTES[leadPat][step], '8n', time, params.volume * 0.85 * vel);
+  leadSynth.triggerAttackRelease(note, '8n', time, params.volume * 0.85 * vel);
 }
 
 export function startTransport() {
@@ -300,5 +304,7 @@ export function setDrumMute(v: boolean) { drumCh.mute = v; }
 export function setBassMute(v: boolean) { bassCh.mute = v; }
 export function setPadsMute(v: boolean) { padsCh.mute = v; }
 export function setLeadMute(v: boolean) { leadCh.mute = v; }
+
+export function setPatternIndex(idx: number) { bassPat = padsPat = leadPat = idx; }
 
 export function updateVoicesLive() { if (initialized) syncParamsToVoices(); }

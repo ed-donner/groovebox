@@ -24,7 +24,7 @@ function DrumLane({ drum, color }: { drum: DrumSound; color: string }) {
         {lane.map((on, i) => (
           <button key={i}
             className={`step ${on ? 'on drums' : ''} ${i === cur ? 'cur' : ''}`}
-            style={{ minHeight: 'clamp(16px,3vh,28px)', aspectRatio: '1', borderRadius: '1px' }}
+            style={{ minHeight: 'clamp(14px,2.5vh,22px)', aspectRatio: '1', borderRadius: '1px' }}
             onClick={() => toggle(drum, i)}
             aria-label={`${drum} step ${i + 1} ${on ? 'on' : 'off'}`}
           />
@@ -45,7 +45,7 @@ export function DrumUnit() {
   }, [muted, setMute]);
 
   const k = (key: keyof typeof p, label: string) => (
-    <Knob key={key} value={p[key] as number} onChange={(v) => { sp(key, v as never); updateVoicesLive(); }} label={label} color="#ff3355" />
+    <Knob key={key} value={p[key] as number} onChange={(v) => { sp(key, v as never); updateVoicesLive(); }} label={label} color="#ff3355" size={56} />
   );
 
   return (

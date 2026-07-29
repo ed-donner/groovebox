@@ -240,7 +240,7 @@ body {
   flex:1; display:flex; flex-direction:column;
   padding:clamp(8px,1.5vh,16px) clamp(12px,2vw,22px) clamp(12px,2.2vh,24px);
   gap:clamp(5px,1vh,10px);
-  min-height:0; overflow-y:auto;
+  min-height:0; overflow-x:hidden; overflow-y:auto;
 }
 
 /* ── SEQUENCER ── */
@@ -250,7 +250,7 @@ body {
   gap:clamp(2px,0.3vw,4px); padding:clamp(2px,0.3vh,4px) 0;
 }
 .step {
-  aspect-ratio:1; min-height:clamp(36px,8vh,90px);
+  aspect-ratio:1;
   border-radius:3px;
   border:1px solid var(--pad-bdr); background:var(--pad-off);
   cursor:pointer; transition:all .06s; position:relative;
@@ -287,7 +287,6 @@ body {
 .step.on.cur {
   filter:brightness(1.6) saturate(1.4);
   box-shadow:0 0 24px currentColor, 0 0 40px currentColor, inset 0 0 8px rgba(255,255,255,.5);
-  transform:translateY(-2px) scale(1.1);
   z-index:3;
 }
 
