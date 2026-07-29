@@ -21,6 +21,12 @@ interface Patch {
   key: string;
   bpm: number;
   mood: string;
+  masterFx: {
+    cutoff: number;
+    resonance: number;
+    motion: number;
+    pump: number;
+  };
   params: UnitParams;
   patterns: UnitPatterns;
   drumMap: DrumVoice[];
@@ -33,6 +39,8 @@ interface Patch {
 interface AudioEngine {
   context: AudioContext;
   master: GainNode;
+  masterFilter: BiquadFilterNode;
+  outputGain: GainNode;
   reverb: ConvolverNode;
   reverbGain: GainNode;
   noise: AudioBuffer;
@@ -73,6 +81,8 @@ const UNIT_INFO: Record<
       { key: "punch", label: "PUNCH" },
       { key: "snap", label: "SNAP" },
       { key: "tone", label: "TONE" },
+      { key: "crush", label: "CRUSH" },
+      { key: "hat", label: "HAT LEN", kind: "fader" },
       { key: "room", label: "ROOM", kind: "fader" },
     ],
   },
@@ -85,7 +95,9 @@ const UNIT_INFO: Record<
     controls: [
       { key: "cutoff", label: "CUTOFF" },
       { key: "resonance", label: "RESO" },
-      { key: "decay", label: "DECAY" },
+      { key: "envelope", label: "ENV" },
+      { key: "drive", label: "DRIVE" },
+      { key: "decay", label: "DECAY", kind: "fader" },
       { key: "glide", label: "GLIDE", kind: "fader" },
     ],
   },
@@ -98,7 +110,9 @@ const UNIT_INFO: Record<
     controls: [
       { key: "color", label: "COLOR" },
       { key: "shimmer", label: "SHIMMER" },
-      { key: "attack", label: "ATTACK" },
+      { key: "motion", label: "MOTION" },
+      { key: "detune", label: "DETUNE" },
+      { key: "attack", label: "ATTACK", kind: "fader" },
       { key: "width", label: "WIDTH", kind: "fader" },
     ],
   },
@@ -111,7 +125,9 @@ const UNIT_INFO: Record<
     controls: [
       { key: "shape", label: "SHAPE" },
       { key: "bite", label: "BITE" },
-      { key: "echo", label: "ECHO" },
+      { key: "pulse", label: "PULSE" },
+      { key: "decay", label: "DECAY" },
+      { key: "echo", label: "ECHO", kind: "fader" },
       { key: "octave", label: "OCTAVE", kind: "fader" },
     ],
   },
@@ -136,11 +152,12 @@ const DEFAULT_PATCHES: Patch[] = [
     key: "C MINOR",
     bpm: 116,
     mood: "CHROME / DEEP / LUMINOUS",
+    masterFx: { cutoff: 0.84, resonance: 0.24, motion: 0.18, pump: 0.38 },
     params: {
-      drums: { punch: 0.78, snap: 0.62, tone: 0.47, room: 0.34 },
-      bass: { cutoff: 0.42, resonance: 0.54, decay: 0.58, glide: 0.32 },
-      pads: { color: 0.46, shimmer: 0.67, attack: 0.38, width: 0.88 },
-      lead: { shape: 0.34, bite: 0.52, echo: 0.58, octave: 0.33 },
+      drums: { punch: 0.78, snap: 0.62, tone: 0.47, crush: 0.18, hat: 0.44, room: 0.34 },
+      bass: { cutoff: 0.42, resonance: 0.54, envelope: 0.62, drive: 0.32, decay: 0.58, glide: 0.32 },
+      pads: { color: 0.46, shimmer: 0.67, motion: 0.28, detune: 0.48, attack: 0.38, width: 0.88 },
+      lead: { shape: 0.34, bite: 0.52, pulse: 0.38, decay: 0.46, echo: 0.58, octave: 0.33 },
     },
     patterns: {
       drums: levels([2, 0, 1, 1, 2, 0, 1, 0, 2, 1, 1, 0, 2, 0, 1, 1]),
@@ -172,11 +189,12 @@ const DEFAULT_PATCHES: Patch[] = [
     key: "F DORIAN",
     bpm: 94,
     mood: "DUST / WARMTH / POCKET",
+    masterFx: { cutoff: 0.71, resonance: 0.16, motion: 0.08, pump: 0.24 },
     params: {
-      drums: { punch: 0.51, snap: 0.82, tone: 0.31, room: 0.57 },
-      bass: { cutoff: 0.28, resonance: 0.22, decay: 0.81, glide: 0.16 },
-      pads: { color: 0.29, shimmer: 0.24, attack: 0.68, width: 0.72 },
-      lead: { shape: 0.08, bite: 0.31, echo: 0.36, octave: 0.05 },
+      drums: { punch: 0.51, snap: 0.82, tone: 0.31, crush: 0.42, hat: 0.66, room: 0.57 },
+      bass: { cutoff: 0.28, resonance: 0.22, envelope: 0.34, drive: 0.22, decay: 0.81, glide: 0.16 },
+      pads: { color: 0.29, shimmer: 0.24, motion: 0.12, detune: 0.38, attack: 0.68, width: 0.72 },
+      lead: { shape: 0.08, bite: 0.31, pulse: 0.18, decay: 0.72, echo: 0.36, octave: 0.05 },
     },
     patterns: {
       drums: levels([2, 0, 1, 0, 0, 1, 2, 0, 1, 0, 0, 1, 2, 1, 0, 1]),
@@ -208,11 +226,12 @@ const DEFAULT_PATCHES: Patch[] = [
     key: "E PHRYGIAN",
     bpm: 132,
     mood: "HEAT / MOTION / RELEASE",
+    masterFx: { cutoff: 0.76, resonance: 0.48, motion: 0.44, pump: 0.62 },
     params: {
-      drums: { punch: 0.91, snap: 0.45, tone: 0.78, room: 0.19 },
-      bass: { cutoff: 0.68, resonance: 0.9, decay: 0.32, glide: 0.64 },
-      pads: { color: 0.75, shimmer: 0.91, attack: 0.12, width: 0.96 },
-      lead: { shape: 0.82, bite: 0.86, echo: 0.72, octave: 0.92 },
+      drums: { punch: 0.91, snap: 0.45, tone: 0.78, crush: 0.58, hat: 0.28, room: 0.19 },
+      bass: { cutoff: 0.68, resonance: 0.9, envelope: 0.84, drive: 0.72, decay: 0.32, glide: 0.64 },
+      pads: { color: 0.75, shimmer: 0.91, motion: 0.64, detune: 0.71, attack: 0.12, width: 0.96 },
+      lead: { shape: 0.82, bite: 0.86, pulse: 0.74, decay: 0.24, echo: 0.72, octave: 0.92 },
     },
     patterns: {
       drums: levels([2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 2, 2, 1, 1, 1]),
@@ -237,6 +256,43 @@ const DEFAULT_PATCHES: Patch[] = [
       lead: "CORONA WIRE",
     },
   },
+  {
+    name: "PARALLAX BLOOM",
+    index: "D4",
+    genre: "PULSED PROGRESSIVE",
+    key: "D MINOR",
+    bpm: 126,
+    mood: "GRAVITY / TENSION / BLOOM",
+    masterFx: { cutoff: 0.27, resonance: 0.78, motion: 0.96, pump: 0.86 },
+    params: {
+      drums: { punch: 0.84, snap: 0.58, tone: 0.55, crush: 0.3, hat: 0.36, room: 0.28 },
+      bass: { cutoff: 0.36, resonance: 0.72, envelope: 0.91, drive: 0.56, decay: 0.44, glide: 0.48 },
+      pads: { color: 0.41, shimmer: 0.54, motion: 0.82, detune: 0.62, attack: 0.16, width: 0.94 },
+      lead: { shape: 0.56, bite: 0.68, pulse: 0.76, decay: 0.38, echo: 0.64, octave: 0.48 },
+    },
+    patterns: {
+      drums: levels([2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 2]),
+      bass: levels([2, 0, 1, 0, 2, 0, 1, 1, 2, 0, 1, 0, 2, 1, 0, 1]),
+      pads: levels([2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0]),
+      lead: levels([0, 1, 0, 2, 0, 1, 0, 1, 0, 2, 0, 1, 0, 1, 2, 0]),
+    },
+    drumMap: [
+      "kick", "hat", "hat", "hat", "snare", "hat", "kick", "hat",
+      "kick", "hat", "perc", "hat", "snare", "hat", "kick", "perc",
+    ],
+    bassNotes: notes([38, 38, 45, 45, 50, 50, 45, 48, 36, 36, 43, 43, 48, 41, 45, 33]),
+    padChords: [
+      [50, 57, 65], [], [], [], [48, 55, 62], [], [], [],
+      [45, 53, 60], [], [], [], [53, 60, 69], [], [], [],
+    ],
+    leadNotes: notes([74, 77, 81, 84, 81, 77, 86, 84, 79, 81, 86, 89, 86, 84, 81, 77]),
+    programs: {
+      drums: "VECTOR DRIVE",
+      bass: "GRAVITY PLUCK",
+      pads: "PHASE HALO",
+      lead: "ORBIT SIGNAL",
+    },
+  },
 ];
 
 function midiToFrequency(note: number) {
@@ -255,20 +311,28 @@ function createEngine(): AudioEngine {
 
   const context = new AudioContextClass();
   const master = context.createGain();
+  const masterFilter = context.createBiquadFilter();
+  const outputGain = context.createGain();
   const compressor = context.createDynamicsCompressor();
   const reverb = context.createConvolver();
   const reverbGain = context.createGain();
 
-  master.gain.value = 0.68;
+  master.gain.value = 1;
+  masterFilter.type = "lowpass";
+  masterFilter.frequency.value = 18000;
+  masterFilter.Q.value = 0.7;
+  outputGain.gain.value = 0.68;
   compressor.threshold.value = -13;
   compressor.knee.value = 18;
   compressor.ratio.value = 4;
   compressor.attack.value = 0.004;
   compressor.release.value = 0.22;
-  master.connect(compressor);
+  master.connect(masterFilter);
+  masterFilter.connect(outputGain);
+  outputGain.connect(compressor);
   reverb.connect(reverbGain);
   reverbGain.gain.value = 0.28;
-  reverbGain.connect(compressor);
+  reverbGain.connect(master);
   compressor.connect(context.destination);
 
   const impulseLength = Math.floor(context.sampleRate * 2.2);
@@ -295,11 +359,101 @@ function createEngine(): AudioEngine {
   return {
     context,
     master,
+    masterFilter,
+    outputGain,
     reverb,
     reverbGain,
     noise,
     sources: new Set(),
   };
+}
+
+function createSaturator(context: AudioContext, amount: number) {
+  const saturator = context.createWaveShaper();
+  const curve = new Float32Array(1024);
+  const drive = 1 + amount * 22;
+  for (let index = 0; index < curve.length; index += 1) {
+    const input = (index * 2) / (curve.length - 1) - 1;
+    curve[index] = Math.tanh(input * drive) / Math.tanh(drive);
+  }
+  saturator.curve = curve;
+  saturator.oversample = "2x";
+  return saturator;
+}
+
+function masterCutoffToHz(value: number) {
+  return Math.min(18000, 90 * 2 ** (value * 7.45));
+}
+
+function syncMasterFx(
+  engine: AudioEngine,
+  masterFx: Patch["masterFx"],
+  immediate = false,
+) {
+  const now = engine.context.currentTime;
+  const cutoff = masterCutoffToHz(masterFx.cutoff);
+  engine.masterFilter.frequency.cancelScheduledValues(now);
+  engine.masterFilter.Q.cancelScheduledValues(now);
+  if (immediate) {
+    engine.masterFilter.frequency.setValueAtTime(cutoff, now);
+    engine.masterFilter.Q.setValueAtTime(
+      0.7 + masterFx.resonance * 17,
+      now,
+    );
+  } else {
+    engine.masterFilter.frequency.setTargetAtTime(cutoff, now, 0.025);
+    engine.masterFilter.Q.setTargetAtTime(
+      0.7 + masterFx.resonance * 17,
+      now,
+      0.025,
+    );
+  }
+}
+
+function scheduleMasterMotion(
+  engine: AudioEngine,
+  masterFx: Patch["masterFx"],
+  step: number,
+  time: number,
+  stepDuration: number,
+  bloomUntil: number,
+) {
+  const phase = step / 15;
+  const arc = 0.5 - Math.cos(phase * Math.PI * 2) * 0.5;
+  const pulse = (step % 4) / 3;
+  const motionShape = arc * 0.72 + pulse * 0.28;
+  const baseCutoff = masterCutoffToHz(masterFx.cutoff);
+  const targetCutoff = Math.min(
+    18000,
+    Math.max(
+      80,
+      baseCutoff *
+        (1 - masterFx.motion * 0.7 + motionShape * masterFx.motion * 4.6),
+    ),
+  );
+
+  if (time >= bloomUntil) {
+    engine.masterFilter.frequency.setTargetAtTime(
+      targetCutoff,
+      time,
+      0.018 + (1 - masterFx.motion) * 0.035,
+    );
+    engine.masterFilter.Q.setTargetAtTime(
+      0.7 + masterFx.resonance * 17,
+      time,
+      0.02,
+    );
+  }
+
+  if (step % 4 === 0 && masterFx.pump > 0.01) {
+    const floor = 0.68 * (1 - masterFx.pump * 0.82);
+    engine.outputGain.gain.cancelScheduledValues(time);
+    engine.outputGain.gain.setValueAtTime(Math.max(0.08, floor), time);
+    engine.outputGain.gain.exponentialRampToValueAtTime(
+      0.68,
+      time + stepDuration * 2.85,
+    );
+  }
 }
 
 function trackSource(engine: AudioEngine, source: AudioScheduledSourceNode) {
@@ -332,6 +486,7 @@ function scheduleDrum(
 ) {
   const { context } = engine;
   const velocity = accent > 1 ? 1.18 : 0.86;
+  const saturator = createSaturator(context, params.crush);
 
   if (voice === "kick") {
     const oscillator = context.createOscillator();
@@ -352,7 +507,8 @@ function scheduleDrum(
       time + 0.25 + params.punch * 0.24,
     );
     oscillator.connect(gain);
-    connectVoice(engine, gain, params.room * 0.08);
+    gain.connect(saturator);
+    connectVoice(engine, saturator, params.room * 0.08);
     oscillator.start(time);
     oscillator.stop(time + 0.55);
     trackSource(engine, oscillator);
@@ -365,6 +521,7 @@ function scheduleDrum(
   const gain = context.createGain();
   noiseSource.connect(filter);
   filter.connect(gain);
+  gain.connect(saturator);
 
   if (voice === "snare") {
     filter.type = "bandpass";
@@ -375,7 +532,7 @@ function scheduleDrum(
       0.0001,
       time + 0.12 + params.snap * 0.18,
     );
-    connectVoice(engine, gain, 0.13 + params.room * 0.45);
+    connectVoice(engine, saturator, 0.13 + params.room * 0.45);
 
     const body = context.createOscillator();
     const bodyGain = context.createGain();
@@ -384,7 +541,7 @@ function scheduleDrum(
     bodyGain.gain.setValueAtTime(0.22 * velocity, time);
     bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.11);
     body.connect(bodyGain);
-    connectVoice(engine, bodyGain, params.room * 0.15);
+    bodyGain.connect(saturator);
     body.start(time);
     body.stop(time + 0.14);
     trackSource(engine, body);
@@ -394,20 +551,20 @@ function scheduleDrum(
     gain.gain.setValueAtTime(0.14 * velocity, time);
     gain.gain.exponentialRampToValueAtTime(
       0.0001,
-      time + 0.035 + params.snap * 0.08,
+      time + 0.025 + params.hat * 0.24,
     );
-    connectVoice(engine, gain, params.room * 0.15);
+    connectVoice(engine, saturator, params.room * 0.15);
   } else {
     filter.type = "bandpass";
     filter.frequency.value = 720 + params.tone * 2600;
     filter.Q.value = 4.5;
     gain.gain.setValueAtTime(0.24 * velocity, time);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.11);
-    connectVoice(engine, gain, 0.1 + params.room * 0.35);
+    connectVoice(engine, saturator, 0.1 + params.room * 0.35);
   }
 
   noiseSource.start(time);
-  noiseSource.stop(time + 0.45);
+  noiseSource.stop(time + 0.32 + params.hat * 0.22);
   trackSource(engine, noiseSource);
 }
 
@@ -426,6 +583,7 @@ function scheduleBass(
   const filter = context.createBiquadFilter();
   const amplifier = context.createGain();
   const subGain = context.createGain();
+  const saturator = createSaturator(context, params.drive);
   const targetFrequency = midiToFrequency(note);
   const startFrequency = midiToFrequency(previousNote);
   const glideTime = params.glide * stepDuration * 0.8;
@@ -451,7 +609,12 @@ function scheduleBass(
   filter.type = "lowpass";
   filter.Q.value = 1 + params.resonance * 18;
   filter.frequency.setValueAtTime(
-    Math.min(9000, cutoff * (accent > 1 ? 2.2 : 1.45)),
+    Math.min(
+      11000,
+      cutoff *
+        (1.15 + params.envelope * 2.4) *
+        (accent > 1 ? 1.35 : 1),
+    ),
     time,
   );
   filter.frequency.exponentialRampToValueAtTime(
@@ -465,7 +628,8 @@ function scheduleBass(
     time + Math.max(0.09, duration),
   );
   filter.connect(amplifier);
-  connectVoice(engine, amplifier, 0.035);
+  amplifier.connect(saturator);
+  connectVoice(engine, saturator, 0.025 + params.drive * 0.035);
   oscillator.start(time);
   sub.start(time);
   oscillator.stop(time + duration + 0.08);
@@ -486,12 +650,19 @@ function schedulePad(
   const { context } = engine;
   const filter = context.createBiquadFilter();
   const amplifier = context.createGain();
+  const motionOscillator = context.createOscillator();
+  const motionDepth = context.createGain();
   const attack = 0.025 + params.attack * 0.7;
   const duration = stepDuration * (2.8 + params.shimmer * 3.4);
   const peak = (accent > 1 ? 0.12 : 0.09) / Math.sqrt(chord.length);
   filter.type = "lowpass";
   filter.frequency.value = 650 + params.color ** 1.7 * 5900;
   filter.Q.value = 0.8 + params.shimmer * 2.2;
+  motionOscillator.type = "sine";
+  motionOscillator.frequency.value = 0.05 + params.motion * 1.4;
+  motionDepth.gain.value = params.motion * (180 + params.color * 760);
+  motionOscillator.connect(motionDepth);
+  motionDepth.connect(filter.frequency);
   filter.connect(amplifier);
   amplifier.gain.setValueAtTime(0.0001, time);
   amplifier.gain.exponentialRampToValueAtTime(peak, time + attack);
@@ -504,7 +675,8 @@ function schedulePad(
     const panner = context.createStereoPanner();
     oscillator.type = params.shimmer > 0.7 ? "sawtooth" : "triangle";
     oscillator.frequency.value = midiToFrequency(note);
-    oscillator.detune.value = (index - (chord.length - 1) / 2) * 5;
+    oscillator.detune.value =
+      (index - (chord.length - 1) / 2) * (3 + params.detune * 15);
     panner.pan.value =
       (index % 2 === 0 ? -1 : 1) * params.width * (0.28 + index * 0.12);
     oscillator.connect(panner);
@@ -513,6 +685,9 @@ function schedulePad(
     oscillator.stop(time + duration + 0.08);
     trackSource(engine, oscillator);
   });
+  motionOscillator.start(time);
+  motionOscillator.stop(time + duration + 0.08);
+  trackSource(engine, motionOscillator);
 }
 
 function scheduleLead(
@@ -525,13 +700,15 @@ function scheduleLead(
 ) {
   const { context } = engine;
   const oscillator = context.createOscillator();
+  const pulseOscillator = context.createOscillator();
+  const pulseGain = context.createGain();
   const filter = context.createBiquadFilter();
   const amplifier = context.createGain();
   const delay = context.createDelay(1);
   const feedback = context.createGain();
   const wet = context.createGain();
   const octaveOffset = Math.round(params.octave * 2) * 12;
-  const duration = stepDuration * (0.44 + (1 - params.bite) * 0.72);
+  const duration = stepDuration * (0.34 + params.decay * 1.42);
   const waveform: OscillatorType =
     params.shape < 0.22
       ? "sine"
@@ -543,6 +720,11 @@ function scheduleLead(
 
   oscillator.type = waveform;
   oscillator.frequency.value = midiToFrequency(note + octaveOffset);
+  pulseOscillator.type = "square";
+  pulseOscillator.frequency.value =
+    midiToFrequency(note + octaveOffset) * (params.pulse > 0.72 ? 2 : 1);
+  pulseOscillator.detune.value = 4 + params.pulse * 18;
+  pulseGain.gain.value = params.pulse * 0.16;
   filter.type = "lowpass";
   filter.frequency.setValueAtTime(900 + params.bite * 7200, time);
   filter.frequency.exponentialRampToValueAtTime(
@@ -557,6 +739,8 @@ function scheduleLead(
   );
   amplifier.gain.exponentialRampToValueAtTime(0.0001, time + duration);
   oscillator.connect(filter);
+  pulseOscillator.connect(pulseGain);
+  pulseGain.connect(filter);
   filter.connect(amplifier);
   connectVoice(engine, amplifier, 0.08 + params.echo * 0.16);
 
@@ -570,8 +754,11 @@ function scheduleLead(
   wet.connect(engine.master);
 
   oscillator.start(time);
+  pulseOscillator.start(time);
   oscillator.stop(time + duration + 0.04);
+  pulseOscillator.stop(time + duration + 0.04);
   trackSource(engine, oscillator);
+  trackSource(engine, pulseOscillator);
 }
 
 function stopScheduledSources(engine: AudioEngine | null) {
@@ -714,6 +901,7 @@ export default function Home() {
   const [activePatchIndex, setActivePatchIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(-1);
+  const [isBlooming, setIsBlooming] = useState(false);
   const [mutes, setMutes] = useState<Record<UnitId, boolean>>({
     drums: false,
     bass: false,
@@ -730,12 +918,15 @@ export default function Home() {
   const mutesRef = useRef(mutes);
   const stepCursorRef = useRef(0);
   const nextStepTimeRef = useRef(0);
+  const bloomUntilRef = useRef(0);
+  const bloomTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentPatch = patches[activePatchIndex];
 
   const ensureEngine = () => {
     if (!engineRef.current) {
       engineRef.current = createEngine();
+      syncMasterFx(engineRef.current, patchRef.current.masterFx, true);
     }
     return engineRef.current;
   };
@@ -756,6 +947,15 @@ export default function Home() {
       const time = nextStepTimeRef.current;
       const stepDuration = 60 / patch.bpm / 4;
       const muteState = mutesRef.current;
+
+      scheduleMasterMotion(
+        engine,
+        patch.masterFx,
+        step,
+        time,
+        stepDuration,
+        bloomUntilRef.current,
+      );
 
       if (!muteState.drums) {
         const level = patch.patterns.drums[step];
@@ -869,6 +1069,13 @@ export default function Home() {
     const nextPatch = patches[index];
     patchRef.current = nextPatch;
     setActivePatchIndex(index);
+    if (engineRef.current) {
+      syncMasterFx(engineRef.current, nextPatch.masterFx, true);
+      engineRef.current.outputGain.gain.setValueAtTime(
+        0.68,
+        engineRef.current.context.currentTime,
+      );
+    }
 
     if (playingRef.current && engineRef.current) {
       stopScheduledSources(engineRef.current);
@@ -910,6 +1117,58 @@ export default function Home() {
       patchRef.current = nextPatches[activePatchIndex];
       return nextPatches;
     });
+  };
+
+  const updateMasterFx = (
+    key: keyof Patch["masterFx"],
+    value: number,
+  ) => {
+    setPatches((previousPatches) => {
+      const nextPatches = previousPatches.map((patch, index) =>
+        index === activePatchIndex
+          ? {
+              ...patch,
+              masterFx: {
+                ...patch.masterFx,
+                [key]: value,
+              },
+            }
+          : patch,
+      );
+      patchRef.current = nextPatches[activePatchIndex];
+      if (engineRef.current) {
+        syncMasterFx(engineRef.current, patchRef.current.masterFx);
+      }
+      return nextPatches;
+    });
+  };
+
+  const triggerBloom = async () => {
+    try {
+      const engine = ensureEngine();
+      await engine.context.resume();
+      const now = engine.context.currentTime;
+      const returnCutoff = masterCutoffToHz(patchRef.current.masterFx.cutoff);
+      bloomUntilRef.current = now + 1.45;
+      engine.masterFilter.frequency.cancelScheduledValues(now);
+      engine.masterFilter.frequency.setValueAtTime(
+        Math.max(80, engine.masterFilter.frequency.value),
+        now,
+      );
+      engine.masterFilter.frequency.exponentialRampToValueAtTime(
+        17500,
+        now + 0.48,
+      );
+      engine.masterFilter.frequency.exponentialRampToValueAtTime(
+        returnCutoff,
+        now + 1.4,
+      );
+      setIsBlooming(true);
+      if (bloomTimerRef.current) clearTimeout(bloomTimerRef.current);
+      bloomTimerRef.current = setTimeout(() => setIsBlooming(false), 1450);
+    } catch {
+      setAudioError("AUDIO ENGINE UNAVAILABLE");
+    }
   };
 
   const toggleStep = (unit: UnitId, step: number) => {
@@ -1012,7 +1271,12 @@ export default function Home() {
         event.preventDefault();
         togglePlayback();
       }
-      if (event.key === "1" || event.key === "2" || event.key === "3") {
+      if (
+        event.key === "1" ||
+        event.key === "2" ||
+        event.key === "3" ||
+        event.key === "4"
+      ) {
         selectPatch(Number(event.key) - 1);
       }
     };
@@ -1023,6 +1287,7 @@ export default function Home() {
   useEffect(
     () => () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (bloomTimerRef.current) clearTimeout(bloomTimerRef.current);
       clearUiTimers();
       stopScheduledSources(engineRef.current);
       void engineRef.current?.context.close();
@@ -1042,7 +1307,7 @@ export default function Home() {
           </div>
           <div>
             <h1>GROOVEBOX</h1>
-            <p>FOUR VOICE PERFORMANCE SYSTEM</p>
+            <p>FOUR VOICE / SPECTRAL PERFORMANCE</p>
           </div>
         </div>
 
@@ -1108,11 +1373,67 @@ export default function Home() {
       </header>
 
       <div className="scene-strip">
-        <span>SCENE {currentPatch.index}</span>
-        <strong>{currentPatch.name}</strong>
-        <span>{currentPatch.mood}</span>
+        <div className="scene-identity">
+          <span>SCENE {currentPatch.index}</span>
+          <strong>{currentPatch.name}</strong>
+          <small>{currentPatch.mood}</small>
+        </div>
         <div className="scene-rule" />
-        <span className="shortcut-hint">SPACE: PLAY / STOP · 1–3: SCENES</span>
+        <section
+          aria-label="Spectral Motion master effects"
+          className="spectral-rack"
+        >
+          <div className="fx-ident">
+            <span>MASTER SCULPT</span>
+            <strong>SPECTRAL MOTION</strong>
+          </div>
+          <div
+            aria-hidden="true"
+            className={`filter-viz ${isPlaying ? "running" : ""}`}
+          >
+            {Array.from({ length: 12 }, (_, index) => (
+              <i key={index} />
+            ))}
+          </div>
+          <Knob
+            accent="#ffd76a"
+            label="FILTER"
+            onChange={(value) => updateMasterFx("cutoff", value)}
+            value={currentPatch.masterFx.cutoff}
+            valueText={`${Math.round(
+              masterCutoffToHz(currentPatch.masterFx.cutoff),
+            )}Hz`}
+          />
+          <Knob
+            accent="#ffd76a"
+            label="RESO"
+            onChange={(value) => updateMasterFx("resonance", value)}
+            value={currentPatch.masterFx.resonance}
+          />
+          <Knob
+            accent="#ffd76a"
+            label="MOTION"
+            onChange={(value) => updateMasterFx("motion", value)}
+            value={currentPatch.masterFx.motion}
+          />
+          <Fader
+            accent="#ffd76a"
+            label="PUMP"
+            onChange={(value) => updateMasterFx("pump", value)}
+            value={currentPatch.masterFx.pump}
+          />
+          <button
+            aria-label="Trigger filter bloom"
+            className={`bloom-button ${isBlooming ? "active" : ""}`}
+            onClick={() => void triggerBloom()}
+            type="button"
+          >
+            <span />
+            BLOOM
+            <small>OPEN / RETURN</small>
+          </button>
+        </section>
+        <span className="shortcut-hint">SPACE: PLAY · 1–4: SCENES</span>
       </div>
 
       <section className="units-grid" aria-label="Groovebox instruments">
@@ -1256,9 +1577,9 @@ export default function Home() {
       </section>
 
       <footer className="system-footer">
-        <span>GBX–4V / REV. 2.6</span>
+        <span>GBX–4V / REV. 3.1</span>
         <span>
-          32–BIT FLOAT ENGINE <i /> SHARED CLOCK <i /> LIVE PATCH MEMORY
+          32–BIT FLOAT ENGINE <i /> SPECTRAL MOTION <i /> LIVE PATCH MEMORY
         </span>
         <span>DESIGNED FOR THE IN-BETWEEN HOURS</span>
       </footer>

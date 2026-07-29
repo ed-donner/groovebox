@@ -33,12 +33,15 @@ test("server-renders the complete four-voice groovebox", async () => {
   const html = await response.text();
   assert.match(
     html,
-    /<title>Groovebox — Four Voice Performance System<\/title>/i,
+    /<title>Groovebox — Four Voice Spectral Performance<\/title>/i,
   );
   assert.match(html, /GROOVEBOX/);
   assert.match(html, /NEON TIDES/);
   assert.match(html, /VELVET TRANSIT/);
   assert.match(html, /SOLAR FLARE/);
+  assert.match(html, /PARALLAX BLOOM/);
+  assert.match(html, /SPECTRAL MOTION/);
+  assert.match(html, />BLOOM</);
   assert.match(html, /PULSE/);
   assert.match(html, /SUBLINE/);
   assert.match(html, /AETHER/);
@@ -60,14 +63,22 @@ test("ships the original audio engine, patches, and all interactive controls", a
   assert.match(page, /scheduleBass/);
   assert.match(page, /schedulePad/);
   assert.match(page, /scheduleLead/);
+  assert.match(page, /scheduleMasterMotion/);
+  assert.match(page, /createSaturator/);
   assert.match(page, /setInterval\(scheduleLoop, 25\)/);
   assert.match(page, /toggleStep/);
   assert.match(page, /toggleMute/);
+  assert.match(page, /updateMasterFx/);
+  assert.match(page, /triggerBloom/);
   assert.match(page, /previewVoice/);
   assert.match(page, /DEFAULT_PATCHES/);
-  assert.match(layout, /Groovebox — Four Voice Performance System/);
+  assert.match(layout, /Groovebox — Four Voice Spectral Performance/);
+  assert.match(layout, /openGraph/);
+  assert.match(layout, /twitter/);
   assert.match(css, /grid-template-columns:\s*repeat\(2/);
   assert.match(css, /height:\s*100dvh/);
+  assert.match(css, /\.spectral-rack/);
+  assert.match(css, /\.bloom-button/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
 
   await assert.rejects(access(new URL("../app/_sites-preview", import.meta.url)));
