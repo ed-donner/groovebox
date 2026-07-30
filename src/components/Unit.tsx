@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DrumLane, MelodicStep, Patch, UnitId } from '../types'
 import { DRUM_LANES } from '../types'
 import { UNIT_META, UNIT_PARAMS } from '../params'
@@ -8,6 +7,7 @@ import { LedStrip } from './LedStrip'
 import { DrumGrid } from './DrumGrid'
 import { NoteGrid } from './NoteGrid'
 import { VelocityLane } from './VelocityLane'
+import { useReadout } from './useReadout'
 
 interface Props {
   id: UnitId
@@ -39,16 +39,7 @@ export function Unit(props: Props) {
   const meta = UNIT_META[id]
   const specs = UNIT_PARAMS[id]
   const params = patch[id].params
-  const [readout, setReadout] = useState<{ label: string; value: string } | null>(null)
-  const timer = useRef<number | undefined>(undefined)
-
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
-  const show = useCallback((label: string, value: string) => {
-    setReadout({ label, value })
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setReadout(null), 1600)
-  }, [])
+  const readout = useReadout()
 
   const knobs = specs.filter((s) => s.kind === 'knob')
   const faders = specs.filter((s) => s.kind === 'slider')
@@ -61,9 +52,11 @@ export function Unit(props: Props) {
         <span className="unit-name">{meta.name}</span>
         <span className="unit-model">{meta.model}</span>
         <div className="unit-display">
-          <span className="disp-label">{readout ? readout.label : id === 'drums' ? 'HITS' : 'STEPS'}</span>
+          <span className="disp-label">
+            {readout.value ? readout.value.label : id === 'drums' ? 'HITS' : 'STEPS'}
+          </span>
           <span className="disp-value">
-            {readout ? readout.value : id === 'drums' ? `${hits}` : `${hits}/16`}
+            {readout.value ? readout.value.value : id === 'drums' ? `${hits}` : `${hits}/16`}
           </span>
         </div>
         <button type="button" className={`mute-btn${muted ? ' active' : ''}`} onClick={onMute}>
@@ -80,7 +73,7 @@ export function Unit(props: Props) {
               value={params[spec.key]}
               onChange={(v) => {
                 onParam(spec.key, v)
-                show(spec.label, spec.format ? spec.format(v) : v.toFixed(2))
+                readout.show(spec, v)
               }}
             />
           ))}
@@ -93,7 +86,7 @@ export function Unit(props: Props) {
               value={params[spec.key]}
               onChange={(v) => {
                 onParam(spec.key, v)
-                show(spec.label, spec.format ? spec.format(v) : v.toFixed(2))
+                readout.show(spec, v)
               }}
             />
           ))}

@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import type { ParamSpec, Patch } from '../types'
+import type { Patch } from '../types'
 import { Knob } from './Knob'
 import { LedStrip } from './LedStrip'
 
@@ -13,20 +13,9 @@ interface Props {
   onBpm: (v: number) => void
   swing: number
   onSwing: (v: number) => void
-  volume: number
-  onVolume: (v: number) => void
-  fx: Patch['fx']
-  onFx: (key: keyof Patch['fx'], value: number) => void
   current: number
   edited: boolean
   onRevert: () => void
-}
-
-const FX_SPECS: Record<keyof Patch['fx'], ParamSpec> = {
-  delaySteps: { key: 'delaySteps', label: 'DELAY', kind: 'knob', min: 1, max: 8, integer: true },
-  delayFeedback: { key: 'delayFeedback', label: 'REPEATS', kind: 'knob', min: 0, max: 0.85 },
-  delayTone: { key: 'delayTone', label: 'TONE', kind: 'knob', min: 0, max: 1 },
-  reverbSize: { key: 'reverbSize', label: 'REVERB', kind: 'knob', min: 0, max: 1 },
 }
 
 function TempoDial({ bpm, onBpm }: { bpm: number; onBpm: (v: number) => void }) {
@@ -59,6 +48,7 @@ function TempoDial({ bpm, onBpm }: { bpm: number; onBpm: (v: number) => void }) 
       </button>
       <div
         className="tempo-read"
+        title="Drag up/down to change tempo"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -95,29 +85,12 @@ export function Transport(p: Props) {
 
       <TempoDial bpm={p.bpm} onBpm={p.onBpm} />
 
-      <div className="fx-bank">
-        <span className="bank-label">GLOBAL</span>
-        <div className="fx-knobs">
-          <Knob
-            spec={{ key: 'swing', label: 'SWING', kind: 'knob', min: 0, max: 1 }}
-            value={p.swing}
-            onChange={p.onSwing}
-          />
-          <Knob
-            spec={{ key: 'volume', label: 'VOLUME', kind: 'knob', min: 0, max: 1 }}
-            value={p.volume}
-            onChange={p.onVolume}
-          />
-        </div>
-      </div>
-
-      <div className="fx-bank">
-        <span className="bank-label">MASTER FX</span>
-        <div className="fx-knobs">
-          {(Object.keys(FX_SPECS) as (keyof typeof FX_SPECS)[]).map((key) => (
-            <Knob key={key} spec={FX_SPECS[key]} value={p.fx[key]} onChange={(v) => p.onFx(key, v)} />
-          ))}
-        </div>
+      <div className="swing-bank">
+        <Knob
+          spec={{ key: 'swing', label: 'SWING', kind: 'knob', min: 0, max: 1 }}
+          value={p.swing}
+          onChange={p.onSwing}
+        />
       </div>
 
       <div className="master-leds">
@@ -134,7 +107,7 @@ export function Transport(p: Props) {
             title={`${patch.name} — ${patch.subtitle} (key ${i + 1})`}
             onClick={() => p.onSelect(i)}
           >
-            <span className="patch-slot">{'ABC'[i]}</span>
+            <span className="patch-slot">{'ABCD'[i]}</span>
             <span className="patch-text">
               <span className="patch-name">{patch.name}</span>
               <span className="patch-sub">{patch.subtitle}</span>

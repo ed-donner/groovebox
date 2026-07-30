@@ -37,7 +37,7 @@ function kick(c: Ctx, t: number, p: Params, gain: number) {
   osc.frequency.exponentialRampToValueAtTime(base, t + 0.012 + punch * 0.05)
 
   const shaper = ctx.createWaveShaper()
-  shaper.curve = saturationCurve(0.15 + p.drive * 0.5)
+  shaper.curve = saturationCurve(0.25)
   shaper.oversample = '2x'
 
   const amp = env(ctx, t, gain * 1.15, 0.003, decay)
@@ -46,6 +46,19 @@ function kick(c: Ctx, t: number, p: Params, gain: number) {
   amp.connect(c.dest)
   osc.start(t)
   osc.stop(t + decay + 0.1)
+
+  if (p.kickSub > 0.001) {
+    // a clean sine tail under the click, tuned to the kick's landing pitch
+    const sub = ctx.createOscillator()
+    sub.type = 'sine'
+    sub.frequency.value = base
+    const subDecay = decay * 1.7
+    const subAmp = env(ctx, t, gain * p.kickSub * 0.8, 0.008, subDecay)
+    sub.connect(subAmp)
+    subAmp.connect(c.dest)
+    sub.start(t)
+    sub.stop(t + subDecay + 0.1)
+  }
 
   const click = noiseSource(c, t, 0.02)
   const hp = ctx.createBiquadFilter()
@@ -157,7 +170,7 @@ function hat(c: Ctx, t: number, p: Params, gain: number, open: boolean) {
 function perc(c: Ctx, t: number, p: Params, gain: number) {
   const { ctx } = c
   const f = 260 + p.percTune * 1100
-  const decay = 0.05 + p.snareDecay * 0.22
+  const decay = 0.04 + p.percDecay * 0.5
 
   const carrier = ctx.createOscillator()
   carrier.type = 'sine'

@@ -30,8 +30,12 @@ export interface Patch {
   bass: { params: Params; steps: MelodicStep[] }
   pads: { params: Params; steps: MelodicStep[] }
   lead: { params: Params; steps: MelodicStep[] }
-  fx: { delaySteps: number; delayFeedback: number; delayTone: number; reverbSize: number }
+  /** master filter, sidechain pump and send FX */
+  master: Params
 }
+
+/** Bar lengths selectable for the master filter sweep; index 0 disables it. */
+export const SWEEP_BARS = [0, 1, 2, 4, 8, 16]
 
 export interface ParamSpec {
   key: string

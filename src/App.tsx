@@ -6,6 +6,7 @@ import { Engine } from './audio/engine'
 import type { EngineState } from './audio/engine'
 import { Transport } from './components/Transport'
 import { Unit } from './components/Unit'
+import { Master } from './components/Master'
 
 type MelodicId = 'bass' | 'pads' | 'lead'
 
@@ -56,24 +57,21 @@ export default function App() {
   const [volume, setVolume] = useState(0.8)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(-1)
+  const [engine, setEngine] = useState<Engine | null>(null)
 
   const patch = patches[index]
   const stateRef = useRef<EngineState>({ patch, mutes, volume })
   stateRef.current = { patch, mutes, volume }
 
-  const engineRef = useRef<Engine | null>(null)
-  const engine = () => {
-    if (!engineRef.current) {
-      const e = new Engine(() => stateRef.current)
-      e.onStep = setCurrent
-      engineRef.current = e
-    }
-    return engineRef.current
-  }
+  useEffect(() => {
+    const e = new Engine(() => stateRef.current)
+    e.onStep = setCurrent
+    setEngine(e)
+  }, [])
 
   useEffect(() => {
-    engineRef.current?.applyParams(stateRef.current)
-  }, [patch, mutes, volume])
+    engine?.applyParams(stateRef.current)
+  }, [engine, patch, mutes, volume])
 
   const edit = useCallback(
     (fn: (p: Patch) => Patch) => {
@@ -83,28 +81,33 @@ export default function App() {
   )
 
   const togglePlay = useCallback(async () => {
-    const e = engine()
-    await e.resume()
-    if (e.playing) {
-      e.stop()
+    if (!engine) return
+    await engine.resume()
+    if (engine.playing) {
+      engine.stop()
       setPlaying(false)
     } else {
-      e.start()
+      engine.start()
       setPlaying(true)
     }
-  }, [])
+  }, [engine])
 
   const onParam = useCallback(
     (unit: UnitId, key: string, value: number) => edit((p) => setUnitParam(p, unit, key, value)),
     [edit],
   )
 
+  const onMasterParam = useCallback(
+    (key: string, value: number) => edit((p) => ({ ...p, master: { ...p.master, [key]: value } })),
+    [edit],
+  )
+
   const onDrumStep = useCallback(
     (lane: DrumLane, i: number, value: number, audition: boolean) => {
       edit((p) => setDrumStep(p, lane, i, value))
-      if (audition && value > 0) engine().auditionDrum(lane, value === 2)
+      if (audition && value > 0) engine?.auditionDrum(lane, value === 2)
     },
-    [edit],
+    [edit, engine],
   )
 
   const onNoteStep = useCallback(
@@ -112,13 +115,22 @@ export default function App() {
     [edit],
   )
 
-  const onAudition = useCallback((unit: MelodicId, step: MelodicStep) => {
-    engine().auditionNote(unit, step)
-  }, [])
+  const onAudition = useCallback(
+    (unit: MelodicId, step: MelodicStep) => engine?.auditionNote(unit, step),
+    [engine],
+  )
 
   const edited = useMemo(
     () => JSON.stringify(patch) !== JSON.stringify(PATCHES[index]),
     [patch, index],
+  )
+
+  const getFilter = useCallback(
+    () => ({
+      macro: engine?.playing ? engine.filterMacro : stateRef.current.patch.master.filter,
+      reso: stateRef.current.patch.master.filterReso,
+    }),
+    [engine],
   )
 
   useEffect(() => {
@@ -127,7 +139,7 @@ export default function App() {
       if (e.code === 'Space') {
         e.preventDefault()
         void togglePlay()
-      } else if (e.key >= '1' && e.key <= '3') {
+      } else if (e.key >= '1' && e.key <= '4') {
         setIndex(Number(e.key) - 1)
       }
     }
@@ -147,10 +159,6 @@ export default function App() {
         onBpm={(v) => edit((p) => ({ ...p, bpm: v }))}
         swing={patch.swing}
         onSwing={(v) => edit((p) => ({ ...p, swing: v }))}
-        volume={volume}
-        onVolume={setVolume}
-        fx={patch.fx}
-        onFx={(key, v) => edit((p) => ({ ...p, fx: { ...p.fx, [key]: v } }))}
         current={current}
         edited={edited}
         onRevert={() => edit(() => clonePatch(PATCHES[index]))}
@@ -183,6 +191,17 @@ export default function App() {
           />
         ))}
       </main>
+
+      <Master
+        params={patch.master}
+        onParam={onMasterParam}
+        volume={volume}
+        onVolume={setVolume}
+        analyser={engine?.analyser ?? null}
+        getFilter={getFilter}
+        liveFilter={playing ? (engine?.filterMacro ?? patch.master.filter) : patch.master.filter}
+        sweepPhase={engine?.sweepPhase ?? 0}
+      />
     </div>
   )
 }
