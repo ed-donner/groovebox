@@ -29,9 +29,9 @@ eng.setReverbSend('drums', 0.22);
 // open with patch 1 loaded — first press of PLAY makes music
 board.loadPatch(0);
 
-// ---- fit the 1600x900 rig into any window --------------------------------
-const DESIGN_W = 1600;
-const DESIGN_H = 900;
+// ---- fit the 1680x945 rig into any window --------------------------------
+const DESIGN_W = 1680;
+const DESIGN_H = 945;
 function fit(): void {
   const s = Math.min(window.innerWidth / DESIGN_W, window.innerHeight / DESIGN_H);
   rig.style.transform = `translate(-50%, -50%) scale(${s})`;

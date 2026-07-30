@@ -34,22 +34,22 @@ export class Voices {
   // ---------------------------------------------------------------- DRUMS
   triggerDrum(lane: DrumLane, t: number, p: DrumParams): void {
     switch (lane) {
-      case 'kick': return this.kick(t, p.kick.tune, p.kick.decay);
-      case 'snare': return this.snare(t, p.snare.tune, p.snare.decay);
-      case 'hat': return this.hat(t, p.hat.tune, p.hat.decay);
-      case 'clap': return this.clap(t, p.clap.tune, p.clap.decay);
+      case 'kick': return this.kick(t, p.kick.tune, p.kick.decay, p.kick.mod);
+      case 'snare': return this.snare(t, p.snare.tune, p.snare.decay, p.snare.mod);
+      case 'hat': return this.hat(t, p.hat.tune, p.hat.decay, p.hat.mod);
+      case 'clap': return this.clap(t, p.clap.tune, p.clap.decay, p.clap.mod);
     }
   }
 
-  private kick(t: number, tune: number, decay: number): void {
+  private kick(t: number, tune: number, decay: number, punch: number): void {
     const ctx = this.ctx;
     const out = this.eng.channels.drums.input;
-    const startF = 110 + tune * 110;
+    const startF = 110 + tune * 110 + punch * 70;
 
     const osc = ctx.createOscillator();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(startF, t);
-    osc.frequency.exponentialRampToValueAtTime(43, t + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(43, t + 0.1 - punch * 0.03);
 
     const g = ctx.createGain();
     g.gain.setValueAtTime(1.0, t);
@@ -61,7 +61,7 @@ export class Voices {
     hp.type = 'highpass';
     hp.frequency.value = 4000;
     const cg = ctx.createGain();
-    cg.gain.setValueAtTime(0.35, t);
+    cg.gain.setValueAtTime(0.12 + punch * 0.5, t);
     cg.gain.exponentialRampToValueAtTime(FLOOR, t + 0.018);
 
     osc.connect(g); g.connect(out);
@@ -69,7 +69,7 @@ export class Voices {
     osc.start(t); osc.stop(t + decay + 0.05);
   }
 
-  private snare(t: number, tune: number, decay: number): void {
+  private snare(t: number, tune: number, decay: number, snap: number): void {
     const ctx = this.ctx;
     const out = this.eng.channels.drums.input;
 
@@ -80,13 +80,13 @@ export class Voices {
     bp.frequency.value = 1300 + tune * 2200;
     bp.Q.value = 0.8;
     const ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.75, t);
+    ng.gain.setValueAtTime(0.42 + snap * 0.48, t);
     ng.gain.exponentialRampToValueAtTime(FLOOR, t + decay);
     n.connect(bp); bp.connect(ng); ng.connect(out);
 
     // body
     const bodyG = ctx.createGain();
-    bodyG.gain.setValueAtTime(0.5, t);
+    bodyG.gain.setValueAtTime(0.55 - snap * 0.3, t);
     bodyG.gain.exponentialRampToValueAtTime(FLOOR, t + decay * 0.55);
     bodyG.connect(out);
     for (const f of [186 + tune * 90, 318 + tune * 130]) {
@@ -98,7 +98,7 @@ export class Voices {
     }
   }
 
-  private hat(t: number, tune: number, decay: number): void {
+  private hat(t: number, tune: number, decay: number, metal: number): void {
     const ctx = this.ctx;
     const out = this.eng.channels.drums.input;
     const n = this.noiseSrc(t, decay + 0.05);
@@ -109,31 +109,53 @@ export class Voices {
     g.gain.setValueAtTime(0.42, t);
     g.gain.exponentialRampToValueAtTime(FLOOR, t + decay);
     n.connect(hp); hp.connect(g); g.connect(out);
+
+    // metallic square partials (808-style hat)
+    if (metal > 0.02) {
+      const stretch = 0.85 + tune * 0.4;
+      for (const f of [524 * stretch, 803 * stretch]) {
+        const o = ctx.createOscillator();
+        o.type = 'square';
+        o.frequency.value = f;
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(metal * 0.11, t);
+        og.gain.exponentialRampToValueAtTime(FLOOR, t + decay * 0.7);
+        o.connect(og); og.connect(hp);
+        o.start(t); o.stop(t + decay);
+      }
+    }
   }
 
-  private clap(t: number, tune: number, decay: number): void {
+  private clap(t: number, tune: number, decay: number, spread: number): void {
     const ctx = this.ctx;
     const out = this.eng.channels.drums.input;
-    const n = this.noiseSrc(t, decay + 0.1);
+    const n = this.noiseSrc(t, decay + 0.15);
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
     bp.frequency.value = 900 + tune * 900;
-    bp.Q.value = 1.3;
+    bp.Q.value = 1.3 - spread * 0.5;
     const g = ctx.createGain();
-    // three quick pulses then the tail
+    // three quick pulses then the tail; SPREAD widens the flam
+    const sp = 0.008 + spread * 0.014;
     g.gain.setValueAtTime(FLOOR, t);
     for (let k = 0; k < 3; k++) {
-      const pt = t + k * 0.0115;
+      const pt = t + k * sp;
       g.gain.linearRampToValueAtTime(0.85, pt + 0.001);
-      g.gain.exponentialRampToValueAtTime(0.12, pt + 0.0105);
+      g.gain.exponentialRampToValueAtTime(0.12, pt + sp * 0.9);
     }
-    const tail = t + 3 * 0.0115;
+    const tail = t + 3 * sp;
     g.gain.linearRampToValueAtTime(0.9, tail + 0.002);
+    if (spread > 0.25) {
+      g.gain.exponentialRampToValueAtTime(0.45 * spread, tail + sp * 0.7);
+      g.gain.linearRampToValueAtTime(0.6 * spread, tail + sp * 1.6);
+    }
     g.gain.exponentialRampToValueAtTime(FLOOR, tail + decay);
     n.connect(bp); bp.connect(g); g.connect(out);
   }
 
   // ---------------------------------------------------------------- BASS
+  private lastBassFreq = 0;
+
   triggerBass(t: number, midi: number, p: BassParams): void {
     const ctx = this.ctx;
     const out = this.eng.channels.bass.input;
@@ -142,12 +164,20 @@ export class Voices {
 
     const osc = ctx.createOscillator();
     osc.type = p.wave;
-    osc.frequency.value = freq;
     const sub = ctx.createOscillator();
     sub.type = 'sine';
-    sub.frequency.value = freq / 2;
+    // portamento: start from the previous note and slide
+    const canGlide = p.glide > 0.004 && this.lastBassFreq > 0;
+    const from = canGlide ? this.lastBassFreq : freq;
+    const glideT = t + 0.008 + p.glide * 0.16;
+    osc.frequency.setValueAtTime(from, t);
+    if (canGlide) osc.frequency.exponentialRampToValueAtTime(freq, glideT);
+    sub.frequency.setValueAtTime(from / 2, t);
+    if (canGlide) sub.frequency.exponentialRampToValueAtTime(freq / 2, glideT);
+    this.lastBassFreq = freq;
+
     const subG = ctx.createGain();
-    subG.gain.value = 0.55;
+    subG.gain.value = 0.1 + p.sub * 0.7;
 
     // 24dB-ish lowpass: two cascaded biquads with envelope
     const q = 0.7 + p.reso * 11;
@@ -195,7 +225,7 @@ export class Voices {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = p.cutoff;
-    filter.Q.value = 0.8;
+    filter.Q.value = 0.6 + p.reso * 5.5;
     filter.connect(out);
 
     const attack = Math.max(0.008, p.attack);
@@ -211,12 +241,26 @@ export class Voices {
 
     const spread = 3 + p.detune * 14; // cents
     const stop = t + attack + gate + rel * 4 + 0.3;
+
+    // chorus: one slow LFO breathing through every oscillator's detune
+    let chorusOut: GainNode | null = null;
+    if (p.chorus > 0.01) {
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.55;
+      chorusOut = ctx.createGain();
+      chorusOut.gain.value = p.chorus * 26; // cents
+      lfo.connect(chorusOut);
+      lfo.start(t); lfo.stop(stop);
+    }
+
     for (const m of notes) {
       for (const side of [-1, 1]) {
         const o = ctx.createOscillator();
         o.type = 'sawtooth';
         o.frequency.value = mtof(m);
         o.detune.value = side * spread * (0.6 + Math.random() * 0.5);
+        chorusOut?.connect(o.detune);
         const og = ctx.createGain();
         og.gain.value = 0.17;
         o.connect(og); og.connect(amp);
@@ -226,6 +270,9 @@ export class Voices {
   }
 
   // ---------------------------------------------------------------- LEAD
+  private vibLfo: OscillatorNode | null = null;
+  private vibGain: GainNode | null = null;
+
   /** Lazily build the persistent lead voice (must happen after a user gesture). */
   private ensureLead(): void {
     if (this.leadOsc) return;
@@ -243,14 +290,24 @@ export class Voices {
     this.leadFilter.connect(this.leadAmp);
     this.leadAmp.connect(this.eng.channels.lead.input);
     this.leadOsc.start();
+    // vibrato LFO
+    this.vibLfo = ctx.createOscillator();
+    this.vibLfo.type = 'sine';
+    this.vibLfo.frequency.value = 5.4;
+    this.vibGain = ctx.createGain();
+    this.vibGain.gain.value = 0;
+    this.vibLfo.connect(this.vibGain);
+    this.vibGain.connect(this.leadOsc.detune);
+    this.vibLfo.start();
   }
 
-  /** Live filter update from knob tweaks. */
+  /** Live filter + vibrato update from knob tweaks. */
   setLeadFilter(p: LeadParams): void {
     if (!this.leadFilter) return;
     const now = this.ctx.currentTime;
     this.leadFilter.frequency.setTargetAtTime(p.cutoff, now, 0.02);
     this.leadFilter.Q.setTargetAtTime(0.6 + p.reso * 10, now, 0.02);
+    this.vibGain?.gain.setTargetAtTime(p.vib * 34, now, 0.05);
   }
 
   triggerLead(t: number, midi: number, legato: boolean, gateSec: number, p: LeadParams): void {

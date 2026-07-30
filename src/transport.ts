@@ -82,6 +82,8 @@ export class Transport {
         }
       });
       if (any) fired.drums = true;
+      // sidechain pump: every kick hit ducks the harmonic units
+      if (lanes.kick[step]) this.eng.duck(t, p.fx.pump, sp16 * 2.3);
     }
 
     if (!state.muted.bass) {

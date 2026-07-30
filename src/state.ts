@@ -6,6 +6,7 @@ export type DrumLane = 'kick' | 'snare' | 'hat' | 'clap';
 export interface DrumVoiceParams {
   tune: number; // 0..1
   decay: number; // seconds
+  mod: number; // 0..1 — per-lane sound shaper: kick PUNCH / snare SNAP / hat METAL / clap SPREAD
 }
 export type DrumParams = Record<DrumLane, DrumVoiceParams>;
 
@@ -15,14 +16,18 @@ export interface BassParams {
   envMod: number; // 0..1 filter envelope amount
   decay: number; // seconds
   drive: number; // 0..1
+  sub: number; // 0..1 sub-oscillator level
+  glide: number; // 0..1 portamento
   wave: 'sawtooth' | 'square';
 }
 
 export interface PadParams {
   cutoff: number; // Hz
+  reso: number; // 0..1
   attack: number; // seconds
   release: number; // seconds
   detune: number; // 0..1
+  chorus: number; // 0..1 slow LFO on detune
   space: number; // 0..1 reverb send
 }
 
@@ -30,10 +35,25 @@ export interface LeadParams {
   cutoff: number; // Hz
   reso: number; // 0..1
   glide: number; // 0..1
+  vib: number; // 0..1 vibrato depth
   release: number; // seconds
-  delay: number; // 0..1 send
+  delay: number; // 0..1 delay send
+  space: number; // 0..1 reverb send
   wave: 'sawtooth' | 'square';
 }
+
+/** Master filter sweep + sidechain pump settings (stored per patch). */
+export interface FxParams {
+  cutoff: number; // Hz, master low-pass base frequency
+  res: number; // 0..1
+  depth: number; // 0..1 LFO depth (in octaves around cutoff)
+  rate: number; // index into RATE_STEPS
+  pump: number; // 0..1 sidechain duck depth
+  lfo: boolean; // sweep LFO enabled
+}
+
+export const RATE_STEPS = [4, 2, 1, 0.5, 0.25, 0.125]; // bars per LFO cycle
+export const RATE_LABELS = ['4 BAR', '2 BAR', '1 BAR', '1/2', '1/4', '1/8'];
 
 export interface NoteStep {
   on: boolean;
@@ -52,7 +72,8 @@ export interface Patch {
   tempo: number; // bpm
   swing: number; // 0..1 (fraction of a 16th shifted, scaled 0..0.5)
   root: number; // MIDI note of the key root (bass register)
-  drums: { params: DrumParams; lanes: DrumLanes };
+  fx: FxParams;
+  drums: { params: DrumParams; room: number; lanes: DrumLanes };
   bass: { params: BassParams; steps: NoteStep[] };
   pads: { params: PadParams; steps: ChordStep[] };
   lead: { params: LeadParams; steps: NoteStep[] };

@@ -33,6 +33,7 @@ const KNOB_RANGE_PX = 150;
 export class Knob {
   readonly el: HTMLElement;
   private readonly dial: HTMLElement;
+  private readonly stack: HTMLElement;
   private readonly spec: KnobSpec;
   private value: number;
   private defaultValue: number;
@@ -44,9 +45,11 @@ export class Knob {
 
     this.el = el('div', 'knob-wrap', parent);
     const size = spec.size ?? 46;
-    this.dial = el('div', 'knob', this.el);
-    this.dial.style.width = this.dial.style.height = `${size}px`;
-    if (spec.accent) this.dial.style.setProperty('--accent', spec.accent);
+    this.stack = el('div', 'knob-stack', this.el);
+    this.stack.style.width = this.stack.style.height = `${size}px`;
+    if (spec.accent) this.stack.style.setProperty('--accent', spec.accent);
+    el('div', 'knob-ring', this.stack);
+    this.dial = el('div', 'knob', this.stack);
     el('div', 'knob-pointer', this.dial);
     el('div', 'knob-label', this.el, spec.label);
 
@@ -112,7 +115,79 @@ export class Knob {
 
   private render(): void {
     // -135deg .. +135deg sweep
-    this.dial.style.setProperty('--rot', `${-135 + this.norm() * 270}deg`);
+    const n = this.norm();
+    this.dial.style.setProperty('--rot', `${-135 + n * 270}deg`);
+    this.stack.style.setProperty('--norm', n.toFixed(4));
+  }
+}
+
+// ---------------------------------------------------------------- HSlider
+/** Wide horizontal performance slider (used for the filter cutoff strip). */
+export class HSlider {
+  readonly el: HTMLElement;
+  private readonly handle: HTMLElement;
+  private readonly fill: HTMLElement;
+  private readonly track: HTMLElement;
+  private value: number;
+  private readonly min: number;
+  private readonly max: number;
+  private readonly onChange: (v: number) => void;
+
+  constructor(parent: HTMLElement, min: number, max: number, value: number, onChange: (v: number) => void) {
+    this.min = min;
+    this.max = max;
+    this.value = value;
+    this.onChange = onChange;
+    this.el = el('div', 'hslider', parent);
+    this.track = el('div', 'hslider-track', this.el);
+    this.fill = el('div', 'hslider-fill', this.track);
+    this.handle = el('div', 'hslider-handle', this.track);
+    this.track.addEventListener('pointerdown', (ev) => this.onDown(ev));
+    this.render();
+  }
+
+  private norm(): number {
+    return (Math.log(this.value) - Math.log(this.min)) / (Math.log(this.max) - Math.log(this.min));
+  }
+
+  private fromNorm(n: number): number {
+    const c = Math.min(1, Math.max(0, n));
+    return Math.exp(Math.log(this.min) + c * (Math.log(this.max) - Math.log(this.min)));
+  }
+
+  private onDown(ev: PointerEvent): void {
+    ev.preventDefault();
+    try { this.track.setPointerCapture(ev.pointerId); } catch { /* synthetic */ }
+    const apply = (e: PointerEvent) => {
+      const r = this.track.getBoundingClientRect();
+      this.set(this.fromNorm((e.clientX - r.left) / r.width), true);
+    };
+    apply(ev);
+    const up = () => {
+      this.track.removeEventListener('pointermove', apply);
+      this.track.removeEventListener('pointerup', up);
+      this.track.removeEventListener('pointercancel', up);
+    };
+    this.track.addEventListener('pointermove', apply);
+    this.track.addEventListener('pointerup', up);
+    this.track.addEventListener('pointercancel', up);
+  }
+
+  set(v: number, fire: boolean): void {
+    this.value = Math.min(this.max, Math.max(this.min, v));
+    this.render();
+    if (fire) this.onChange(this.value);
+  }
+
+  sync(v: number): void {
+    this.value = Math.min(this.max, Math.max(this.min, v));
+    this.render();
+  }
+
+  private render(): void {
+    const n = this.norm() * 100;
+    this.handle.style.left = `${n}%`;
+    this.fill.style.width = `${n}%`;
   }
 }
 
