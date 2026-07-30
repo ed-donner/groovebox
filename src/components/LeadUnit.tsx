@@ -26,7 +26,8 @@ export function LeadUnit() {
         <span className="voice-label">VOICE</span>
         <div className="controls-row">
           <Knob value={p.cutoff/8000} onChange={(v) => { sp('cutoff', v*8000); updateVoicesLive(); }} label="FREQ" color="#9b6dff" />
-          <Knob value={p.resonance/20} onChange={(v) => { sp('resonance', v*20); updateVoicesLive(); }} label="RES" color="#9b6dff" />
+          <Knob value={p.resonance/30} onChange={(v) => { sp('resonance', v*30); updateVoicesLive(); }} label="RES" color="#9b6dff" />
+          <Knob value={p.envMod} onChange={(v) => { sp('envMod', v); updateVoicesLive(); }} label="ENV" color="#9b6dff" />
           <Knob value={p.portamento} onChange={(v) => { sp('portamento', v); updateVoicesLive(); }} label="GLIDE" color="#9b6dff" />
           <Knob value={p.distortion} onChange={(v) => { sp('distortion', v); updateVoicesLive(); }} label="DIST" color="#9b6dff" />
           <Knob value={p.decay} onChange={(v) => { sp('decay', v); updateVoicesLive(); }} label="DCAY" color="#9b6dff" />

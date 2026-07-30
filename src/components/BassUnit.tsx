@@ -26,7 +26,8 @@ export function BassUnit() {
         <span className="voice-label">VOICE</span>
         <div className="controls-row">
           <Knob value={p.cutoff/5000} onChange={(v) => { sp('cutoff', v*5000); updateVoicesLive(); }} label="FREQ" color="#00ddcc" />
-          <Knob value={p.resonance/20} onChange={(v) => { sp('resonance', v*20); updateVoicesLive(); }} label="RES" color="#00ddcc" />
+          <Knob value={p.resonance/30} onChange={(v) => { sp('resonance', v*30); updateVoicesLive(); }} label="RES" color="#00ddcc" />
+          <Knob value={p.envMod} onChange={(v) => { sp('envMod', v); updateVoicesLive(); }} label="ENV" color="#00ddcc" />
           <Knob value={p.decay} onChange={(v) => { sp('decay', v); updateVoicesLive(); }} label="DCAY" color="#00ddcc" />
           <Knob value={p.glide} onChange={(v) => { sp('glide', v); updateVoicesLive(); }} label="GLIDE" color="#00ddcc" />
           <Knob value={p.volume} onChange={(v) => { sp('volume', v); updateVoicesLive(); }} label="VOL" color="#00ddcc" />
